@@ -1,0 +1,54 @@
+{
+  "tokens": 62454,
+  "languages": {
+    "C++": 86.4,
+    "Python": 13.6
+  },
+  "any": 0.2,
+  "overlap": [
+    {
+      "package": "Clair3",
+      "percent": 0.1,
+      "version": "2.0.3",
+      "matched_tokens": 50
+    },
+    {
+      "package": "DeepVariant",
+      "percent": 0.1,
+      "version": "1.10.0",
+      "matched_tokens": 41
+    },
+    {
+      "package": "FreeBayes",
+      "percent": 0.1,
+      "version": "1.3.10",
+      "matched_tokens": 42
+    },
+    {
+      "package": "GATK",
+      "percent": 0.1,
+      "version": "4.6.2.0",
+      "matched_tokens": 45
+    },
+    {
+      "package": "bcftools",
+      "percent": 0.0,
+      "version": "1.24",
+      "matched_tokens": 0
+    }
+  ],
+  "tool": "RillCall",
+  "category": "variantcalling",
+  "artifact_sha256": "b5610abb008f59561111a06c1fdb560fdda4efa19e20d5bbb75b14d5bdbd0eb0",
+  "matched_tokens_any": 133,
+  "method": {
+    "k": 40,
+    "min_distinct": 8,
+    "noise_floor_median": 0.0,
+    "noise_floor_p95": 0.74,
+    "summary": "Share of a tool's source tokens, with names, numbers and strings normalized, inside a run of 40 tokens that also occurs in the source of an established tool of the same category, ignoring runs with fewer than 8 distinct symbols (tables, repetitive blocks).",
+    "tokenizer": "pygments 2.21.0"
+  },
+  "source_manifest_sha256": "d59e2d5bdbf8dc8a26b038b03551e55bc6c275fd2b3c5105ce39ea0070bb771b",
+  "unavailable": {}
+}

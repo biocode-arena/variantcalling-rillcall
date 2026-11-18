@@ -1,0 +1,19 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 5,
+  "flow_stage_titles": [
+    "Select covered windows",
+    "Calibrate on alignments",
+    "Find candidate edits",
+    "Call substitutions and indels",
+    "Merge and write genotypes"
+  ],
+  "tool": "RillCall",
+  "category": "variantcalling",
+  "ontology_task": "variantcalling",
+  "feed_date": "2026-11-18",
+  "ontology_row_count": 31,
+  "tool_method_count": 15,
+  "ontology_outside_count": 2,
+  "ontology_alt": "RillCall is not ranked in variantcalling (no scored comparison). It uses 15 ontology methods; 2 are outside the reference library (2 published in field)."
+}

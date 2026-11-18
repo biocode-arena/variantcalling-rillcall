@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="747" viewBox="0 0 480 747" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How RillCall works</title>
+<desc id="figure-description">RillCall, variantcalling: 5 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="746" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">RillCall</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">variantcalling · default run in the frozen source</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<path d="M240,204 V228" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,296 V320" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,409 V433" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,522 V546" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,635 V659" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M125,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="reads"/>
+<path d="M355,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="reference"/>
+<g data-stage="tile">
+<rect x="16" y="136" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Select covered windows</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Divide the reference into padded windows sized for the sequencing</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">platform.</text>
+</g>
+<g data-stage="train">
+<rect x="16" y="228" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="249.04" font-size="14" fill="#202c3a" font-weight="600">Calibrate on alignments</text>
+<text x="28" y="269.32" font-size="12" fill="#56657a">Train a calibration model on the reads and reference before</text>
+<text x="28" y="284.32" font-size="12" fill="#56657a">processing individual windows.</text>
+</g>
+<g data-stage="discover">
+<rect x="16" y="320" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<rect x="28" y="332" width="8" height="8" transform="rotate(45 32 336)" fill="#D55E00"/>
+<text x="40" y="339.96" font-size="11" fill="#56657a" font-weight="600">Candidate discovery · Phasing</text>
+<text x="28" y="362.04" font-size="14" fill="#202c3a" font-weight="600">Find candidate edits</text>
+<text x="28" y="382.32" font-size="12" fill="#56657a">Collect candidate edits and phase their supporting reads within each</text>
+<text x="28" y="397.32" font-size="12" fill="#56657a">window.</text>
+</g>
+<g data-stage="call">
+<rect x="16" y="433" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="452.96" font-size="11" fill="#56657a" font-weight="600">Read likelihood · Genotype model</text>
+<text x="28" y="475.04" font-size="14" fill="#202c3a" font-weight="600">Call substitutions and indels</text>
+<text x="28" y="495.32" font-size="12" fill="#56657a">Call substitutions by site and evaluate nearby candidates together</text>
+<text x="28" y="510.32" font-size="12" fill="#56657a">when an indel is present.</text>
+</g>
+<g data-stage="emit">
+<rect x="16" y="546" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<rect x="28" y="558" width="8" height="8" transform="rotate(45 32 562)" fill="#D55E00"/>
+<text x="40" y="565.96" font-size="11" fill="#56657a" font-weight="600">Representation and merging</text>
+<text x="28" y="588.04" font-size="14" fill="#202c3a" font-weight="600">Merge and write genotypes</text>
+<text x="28" y="608.32" font-size="12" fill="#56657a">Sort and deduplicate calls. Emit chr20 variants up to a 200-base</text>
+<text x="28" y="623.32" font-size="12" fill="#56657a">length difference or a reference record.</text>
+</g>
+<g data-input="reads">
+<rect x="16" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="125" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Aligned reads</text>
+<text x="125" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">indexed BAM</text>
+</g>
+<g data-input="reference">
+<rect x="246" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="355" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Reference</text>
+<text x="355" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g>
+<rect x="16" y="659" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="679.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Genotypes</text>
+<text x="240" y="696.96" font-size="11" fill="#56657a" text-anchor="middle">VCF 4.2</text>
+</g>
+<rect x="16" y="725" width="8" height="8" transform="rotate(45 20 729)" fill="#D55E00"/>
+<text x="30" y="732.96" font-size="11" fill="#56657a">step uses a method outside the reference library (figure 2)</text>
+</svg>

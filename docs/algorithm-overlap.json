@@ -1,0 +1,523 @@
+{
+  "schema_version": "candidate-design-summary/1",
+  "artifact_sha256": "b5610abb008f59561111a06c1fdb560fdda4efa19e20d5bbb75b14d5bdbd0eb0",
+  "tool": "RillCall",
+  "category": "variantcalling",
+  "ontology": {
+    "file": "ontology_v1.yaml",
+    "version": 1,
+    "sha256": "baadd703ec4823e82356c9213533aa7cf3f0900b0c77876c8505a61cd6bb248f",
+    "status": "draft"
+  },
+  "reference": {
+    "id": "variantcalling_sota_v1",
+    "file": "reference/variantcalling_sota_v1.json",
+    "sha256": "2bc20de58126b7de9490293b767d4598e5c6561c62e8ee59f35129d10ea0973f",
+    "tools": [
+      "bcftools",
+      "clair3",
+      "deepvariant",
+      "gatk",
+      "freebayes"
+    ]
+  },
+  "anchors_checked": 127,
+  "analysis_model": "gpt-6.2-astra",
+  "model_effort": "high",
+  "extraction_sha256": "1f19b35125b6a477dc93d7822d09c9dd438c88d79d1df3b41d170248f656053d",
+  "mapping_sha256": "348f2d4fdb3beb0ca822665fed58484df1ed76122a51d2a53cbfd1486f6812c8",
+  "method_similarity": {
+    "bcftools": 0.7121621621621621,
+    "clair3": 0.5123152709359606,
+    "deepvariant": 0.4695121951219512,
+    "gatk": 0.41397849462365593,
+    "freebayes": 0.6666666666666666
+  },
+  "components": [
+    {
+      "slot": "read_and_base_quality",
+      "concept": "read_and_base_quality/read_selection/alignment_quality_filters/unlisted",
+      "mechanism": "Alignment flags and platform-specific supplementary-alignment rules exclude reads, and a base-quality threshold excludes low-quality mismatches from discovery counts.",
+      "evidence": [
+        {
+          "file": "io.cpp",
+          "lines": [
+            271,
+            273
+          ],
+          "snippet": "if (rid != target || pos < 0 || (flags & (4|256|512|1024))) continue;"
+        },
+        {
+          "file": "io.cpp",
+          "lines": [
+            273,
+            273
+          ],
+          "snippet": "if ((flags & 2048) && (platform==Platform::Illumina || mq<20)) continue;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            117,
+            140
+          ],
+          "snippet": "if (k<0 || q<(short_read?9:5)) continue;"
+        }
+      ]
+    },
+    {
+      "slot": "read_and_base_quality",
+      "concept": "read_and_base_quality/read_selection/coverage_downsampling/unlisted",
+      "mechanism": "In crowded bins, the caller caps the reads retained for genotype evidence, reserving capacity for stronger mappings before filling the remaining places with weaker mappings.",
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            169,
+            179
+          ],
+          "snippet": "size_t keep=std::min<size_t>(strong,320),weak=std::min(bin.size()-strong,384-keep);"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_discovery",
+      "concept": "candidate_discovery/pileup_thresholds/allele_count_and_fraction_threshold/unlisted",
+      "mechanism": "The caller nominates substitutions and gaps from support counts relative to depth, with low-depth singleton exceptions and rescue by pooling weak mappings or similar gaps.",
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            208,
+            211
+          ],
+          "snippet": "int minimum=std::max(2,running/(platform==Platform::Nanopore?9:15));"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            220,
+            228
+          ],
+          "snippet": "bool nominate=n>=minimum || (short_read && n==1 && dp<=17);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            229,
+            240
+          ],
+          "snippet": "nominate=support>=std::max(2,dp/8);"
+        }
+      ]
+    },
+    {
+      "slot": "local_haplotype_construction",
+      "concept": "local_haplotype_construction/read_derived_haplotypes/read_allele_windows/unlisted",
+      "mechanism": "The caller projects both boundaries of a gap window onto spanning reads and retains supported read sequences as candidate haplotypes alongside reference and seed-derived paths.",
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            480,
+            499
+          ],
+          "snippet": "int x=boundary(r,ref,lo,false,al), y=boundary(r,ref,hi,true,ar);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            525,
+            533
+          ],
+          "snippet": "if (hap.size()>=AlleleLimit) break;"
+        }
+      ]
+    },
+    {
+      "slot": "local_haplotype_construction",
+      "concept": "local_haplotype_construction/local_realignment/realignment_to_candidate_haplotypes/unlisted",
+      "mechanism": "The caller locally aligns read sequence to the reference and alternative paths and converts the differences in alignment cost into relative support for each path.",
+      "evidence": [
+        {
+          "file": "model.cpp",
+          "lines": [
+            62,
+            87
+          ],
+          "snippet": "row[j]=std::min({del[j],ins,diag+(obs[i-1]==hap[j-1]?0:subcost)});"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            568,
+            582
+          ],
+          "snippet": "o.lik[j]=noise+(1-noise)*std::exp(-(o.lik[j]-least)*clean);"
+        }
+      ]
+    },
+    {
+      "slot": "read_likelihood",
+      "concept": "read_likelihood/quality_score_model/base_quality_error_model/independent_observations",
+      "mechanism": "At directly projected SNVs, each observed base contributes allele likelihoods from its Phred quality, empirical substitution context, read characteristics and mapping uncertainty.",
+      "evidence": [
+        {
+          "file": "model.cpp",
+          "lines": [
+            5,
+            8
+          ],
+          "snippet": "v[q]=std::clamp((q==255?26:q)*0.2302585,0.45,8.);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            303,
+            320
+          ],
+          "snippet": "effective=0.20*cost+0.80*learned*adjustment;"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            299,
+            321
+          ],
+          "snippet": "o.lik[j]=j==found ? 1 : e+(1-e)*mix;"
+        }
+      ]
+    },
+    {
+      "slot": "read_likelihood",
+      "concept": "read_likelihood/indel_error_model/repeat_context_indel_error_model/unlisted",
+      "mechanism": "Calibrated emissions score observed homopolymer lengths and tandem-copy counts conditional on the proposed repeat allele, summing compatible lengths when a partial read gives only a lower bound.",
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            360,
+            375
+          ],
+          "snippet": "const auto& emission=calibration.run_model(start);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            420,
+            436
+          ],
+          "snippet": "p+=emission.probability(truth,o);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            568,
+            573
+          ],
+          "snippet": "calibration.tandem.emission(oriented_family,hap_copies[j],observed_copies));"
+        }
+      ]
+    },
+    {
+      "slot": "genotype_model",
+      "concept": "genotype_model/bayesian_genotyping/site_genotype_posterior/unlisted",
+      "mechanism": "At a substitution site, the caller scores unordered diploid base pairs using template likelihoods and context-dependent priors, selects the highest score and derives QUAL from the runner-up margin.",
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            671,
+            679
+          ],
+          "snippet": "auto calls=w.snp(p,site);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            326,
+            333
+          ],
+          "snippet": "prior[j]=(base(alleles[0])^base(alleles[j]))==2 ? (cpg?1.75:0.44) : -0.16;"
+        },
+        {
+          "file": "model.cpp",
+          "lines": [
+            287,
+            293
+          ],
+          "snippet": "g.quality=std::clamp(int(g.margin*4.343+0.5),0,99);"
+        }
+      ]
+    },
+    {
+      "slot": "genotype_model",
+      "concept": "genotype_model/bayesian_genotyping/haplotype_genotype_posterior/unlisted",
+      "mechanism": "For gap windows, the caller scores diploid pairs of candidate sequences or tract lengths using template likelihoods, allele priors and heterozygous mixture weights adjusted for spanning opportunity and phase.",
+      "evidence": [
+        {
+          "file": "model.cpp",
+          "lines": [
+            203,
+            214
+          ],
+          "snippet": "if (a>0 && b!=a) prior-=indel && rep.span>=6 ? 1.35 : 2.8;"
+        },
+        {
+          "file": "model.cpp",
+          "lines": [
+            219,
+            225
+          ],
+          "snippet": "share=std::clamp(sa/(sa+sb),0.1,0.9);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            620,
+            628
+          ],
+          "snippet": "adjustment[j]=-0.9*std::max(0,int(edits.size())-1);"
+        }
+      ]
+    },
+    {
+      "slot": "phasing",
+      "concept": "phasing/read_based_phase_inference/local_read_haplotagging/unlisted",
+      "mechanism": "The caller orients candidate heterozygous markers using same-molecule allele links and assigns each molecule a signed vote from a nearby marker block outside the target interval.",
+      "evidence": [
+        {
+          "file": "phase.cpp",
+          "lines": [
+            73,
+            79
+          ],
+          "snippet": "++edges[uint64_t(a)<<32 | uint32_t(b)][list[i].bit^list[j].bit];"
+        },
+        {
+          "file": "phase.cpp",
+          "lines": [
+            16,
+            20
+          ],
+          "snippet": "parent[b]=a; flip[b]=flip[x]^flip[y]^sign; size[a]+=size[b];"
+        },
+        {
+          "file": "phase.cpp",
+          "lines": [
+            101,
+            122
+          ],
+          "snippet": "if (m.block!=best || std::abs(mid-m.pos)>radius || (m.pos>=lo-guard && m.pos<hi+guard)) continue;"
+        }
+      ]
+    },
+    {
+      "slot": "phasing",
+      "concept": "phasing/phase_informed_calling/haplotype_tag_input/unlisted",
+      "mechanism": "Molecule tags guide consensus and run-length selection and weight the two possible heterozygote orientations during genotype scoring.",
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            386,
+            393
+          ],
+          "snippet": "if (part && group_n[part]<3) continue;"
+        },
+        {
+          "file": "model.cpp",
+          "lines": [
+            234,
+            246
+          ],
+          "snippet": "double w1=share*trust/(share*trust+(1-share)*(1-trust));"
+        },
+        {
+          "file": "model.cpp",
+          "lines": [
+            234,
+            246
+          ],
+          "snippet": "if (!mixed) {flip1+=std::log(p1);flip2+=std::log(p2);}"
+        }
+      ]
+    },
+    {
+      "slot": "representation_and_merging",
+      "concept": "representation_and_merging/allele_normalisation/indel_left_alignment/unlisted",
+      "mechanism": "The caller trims shared sequence, anchors empty alleles and rotates equivalent indel representations to the left before emitting the record.",
+      "evidence": [
+        {
+          "file": "sequence.cpp",
+          "lines": [
+            19,
+            33
+          ],
+          "snippet": "while (pos>0 && r.back()==a.back() && r.back()==b.back()) {"
+        }
+      ]
+    },
+    {
+      "slot": "representation_and_merging",
+      "concept": "representation_and_merging/allele_composition/primitive_decomposition/unlisted",
+      "mechanism": "The caller aligns each selected haplotype to the window reference and extracts individual substitutions and gap runs for separate records where possible.",
+      "evidence": [
+        {
+          "file": "sequence.cpp",
+          "lines": [
+            195,
+            207
+          ],
+          "snippet": "if (r[i]!=h[j]) edits.push_back({offset+i,1,h.substr(j,1)});"
+        },
+        {
+          "file": "sequence.cpp",
+          "lines": [
+            211,
+            228
+          ],
+          "snippet": "auto u=align_edits(lo,r,a), v=align_edits(lo,r,b);"
+        }
+      ]
+    },
+    {
+      "slot": "representation_and_merging",
+      "concept": "representation_and_merging/allele_composition/complex_allele_merging/unlisted",
+      "mechanism": "Edits that share a start or overlap are replayed over a common interval, and pieces that overlap after normalization are recomputed together.",
+      "evidence": [
+        {
+          "file": "sequence.cpp",
+          "lines": [
+            230,
+            245
+          ],
+          "snippet": "while (i<u.size() && (u[i].pos==start || u[i].pos<end)) {"
+        },
+        {
+          "file": "sequence.cpp",
+          "lines": [
+            248,
+            254
+          ],
+          "snippet": "pieces.pop_back();render(next);"
+        }
+      ]
+    },
+    {
+      "slot": "representation_and_merging",
+      "concept": "representation_and_merging/site_resolution/multiallelic_record_merging/unlisted",
+      "mechanism": "When the selected genotype has two distinct nonreference alleles at one resolved site, the caller emits both alternatives in one record with genotype 1/2.",
+      "evidence": [
+        {
+          "file": "sequence.cpp",
+          "lines": [
+            39,
+            42
+          ],
+          "snippet": "return {pos,dp,qual,r,a+\",\"+b,\"1/2\"};"
+        }
+      ]
+    }
+  ],
+  "unmapped": [
+    {
+      "slot": "read_and_base_quality",
+      "description": "Opposite Illumina mates with the same molecule ID contribute a normalized product of allele-likelihood vectors. For other repeated observations, the caller retains the more informative vector.",
+      "evidence": [
+        "comment_code_mismatches[0].evidence[0]",
+        "rows.genotype_model.evidence[0]"
+      ],
+      "snippets": [
+        "keep.lik[j]*=o.lik[j];best=std::max(best,keep.lik[j]);",
+        "else if (information(o)>information(keep)) keep=o;"
+      ],
+      "reason": "No method describes consolidation of allele-likelihood vectors by molecule. The listed overlapping-mate method silences one base and adjusts the retained base quality."
+    },
+    {
+      "slot": "candidate_discovery",
+      "description": "Short-read clip extension and stitching of opposite clipped ends recover candidate edits.",
+      "evidence": [
+        "rows.candidate_discovery.evidence[1]",
+        "distinctive_components[3].evidence[1]"
+      ],
+      "snippets": [
+        "if (short_read) clipped_hypotheses(ref,reads,tile,indels);",
+        "if (n>=15) (tail?left:right).push_back(clip);"
+      ],
+      "reason": "No discovery method describes reconstructing an edit sequence from clips. The subsequent support-count decision is mapped separately."
+    },
+    {
+      "slot": "candidate_discovery",
+      "description": "The caller extends gap intervals through equivalent placements to stable flanks and groups nearby seed intervals for local calling.",
+      "evidence": [
+        "rows.candidate_discovery.evidence[7]",
+        "rows.candidate_discovery.evidence[8]"
+      ],
+      "snippets": [
+        "hi=stable_cut(ref,std::min(int(ref.size()),hi+1),true);",
+        "(hi-lo<145 || intervals[j].lo<hi) && hi-lo<700) {"
+      ],
+      "reason": "No method describes grouping previously nominated seeds by interval proximity and repeat equivalence. The activity-region method requires a per-position activity score."
+    },
+    {
+      "slot": "local_haplotype_construction",
+      "description": "Long reads supply additional consensus paths through run-length inference, phase-grouped edit voting and correction of similar-length backbones.",
+      "evidence": [
+        "rows.local_haplotype_construction.evidence[6]",
+        "rows.local_haplotype_construction.evidence[7]"
+      ],
+      "snippets": [
+        "hap.append(length,skeleton[j]);modal.append(mode,skeleton[j]);",
+        "for (auto& ids:side) event_consensus(ids,events,ref,region,paths);"
+      ],
+      "reason": "These procedures synthesize sequences across reads. The extraction does not establish the multiple sequence alignment required by local_msa_consensus or a de Bruijn graph traversal."
+    },
+    {
+      "slot": "local_haplotype_construction",
+      "description": "The caller bridges one-sided short-read slices into candidate paths using sequence overlap and quality-based disagreement resolution.",
+      "evidence": [
+        "rows.local_haplotype_construction.evidence[5]",
+        "distinctive_components[3].evidence[3]"
+      ],
+      "snippets": [
+        "if (!partial.empty()) bridge_partial_reads(region,reads,partial,paths);",
+        "if (periodic || match.find('N')!=match.npos) continue;"
+      ],
+      "reason": "The resulting path can span more than either input slice. No local assembly method covers this overlap-based construction."
+    },
+    {
+      "slot": "read_likelihood",
+      "description": "The caller converts best alignment costs to relative path likelihoods, using affine base alignment, a prefix minimum for one-sided reads and combined run and base alignment costs on long reads.",
+      "evidence": [
+        "rows.read_likelihood.evidence[2]",
+        "rows.read_likelihood.evidence[4]",
+        "rows.read_likelihood.evidence[5]",
+        "rows.read_likelihood.evidence[6]"
+      ],
+      "snippets": [
+        "row[j]=std::min({del[j],ins,diag+(obs[i-1]==hap[j-1]?0:subcost)});",
+        "return cost+0.25*plain+0.75*cell(nr,nh);",
+        "o.lik[j]=noise+(1-noise)*std::exp(-(o.lik[j]-least)*clean);",
+        "return *std::min_element(row.begin(),row.end());"
+      ],
+      "reason": "The alignment-likelihood method requires a pair HMM that sums over alignments. These recurrences select minimum costs."
+    },
+    {
+      "slot": "genotype_model",
+      "description": "In ambiguous short-read regions, the caller estimates molecule origin from neighboring markers and integrates remote alleles or background composition into genotype scores.",
+      "evidence": [
+        "distinctive_components[2].evidence[2]",
+        "distinctive_components[2].evidence[4]",
+        "distinctive_components[2].evidence[5]"
+      ],
+      "snippets": [
+        "double p=fraction[j/3]*(1-w)+fraction[j%3]*w;",
+        "double x=std::exp(total[j]-terms[i][j]-maximum);",
+        "other1[c]+=std::log(std::max(1e-50,p1+(remote-p1)*o.foreign));"
+      ],
+      "reason": "No method describes a fitted local-versus-remote placement mixture. The background is estimated from the sample and supplies no external population genotype prior."
+    }
+  ],
+  "interpretation": "Algorithmic similarity and reference-relative distinctiveness only. Scores depend on the ontology version and the named reference library; they are not percentages, not evidence of code copying or of access to source code, and an unexplained component is not evidence of novelty. draft ontology, not reviewed by a domain expert"
+}

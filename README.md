@@ -59,3 +59,23 @@ The file can hold records with another `FILTER` value; the benchmark did not cou
 ## Status
 
 The README usage check uses development data only.
+
+## Implementation
+
+The published implementation contains 4367 lines of code (C++, Python). The builder used `codex-cli 0.169.0`.
+
+## How it works
+
+![Select covered windows. Calibrate on alignments. Find candidate edits. Call substitutions and indels. Merge and write genotypes](docs/flow.svg)
+
+The diagram follows the default command in the frozen source. [Source lines for each step](docs/flow.json).
+
+## Design compared with established tools
+
+![Method comparison for RillCall](docs/ontology.svg)
+
+The largest method-level similarity is **0.712** with bcftools, on a scale from 0 to 1. The matrix groups methods by algorithm step. The draft ontology covers 5 reference tools. [Design card](docs/design_card.md) · [Mapped components and evidence](docs/algorithm-overlap.json).
+
+## Code overlap
+
+**133 of 62,454 normalized source tokens (0.2%)** match at least one of 5 established packages. The matcher counts a token once when it occurs in a shared run of 40 tokens with at least eight distinct normalized symbols. Comments and whitespace are removed before matching. [Per-package measurements](docs/code-overlap.json).

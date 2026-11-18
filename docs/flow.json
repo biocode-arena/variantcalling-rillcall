@@ -1,0 +1,210 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "RillCall",
+  "category": "variantcalling",
+  "author": {
+    "model": "Codex (active authoring session)",
+    "date": "2026-11-18"
+  },
+  "inputs": [
+    {
+      "id": "reads",
+      "label": "Aligned reads",
+      "format": "indexed BAM",
+      "read": true
+    },
+    {
+      "id": "reference",
+      "label": "Reference",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "variants",
+      "label": "Genotypes",
+      "format": "VCF 4.2"
+    }
+  ],
+  "stages": [
+    {
+      "id": "tile",
+      "title": "Select covered windows",
+      "detail": "Divide the reference into padded windows sized for the sequencing platform.",
+      "condition": null,
+      "reads": [
+        "reads",
+        "reference"
+      ],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            46,
+            46
+          ],
+          "snippet": "Bam bam(argv[1]);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            47,
+            47
+          ],
+          "snippet": "auto ref = load_reference(argv[2]);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            54,
+            54
+          ],
+          "snippet": "auto ranges = bam.chunks(left,right);"
+        }
+      ]
+    },
+    {
+      "id": "train",
+      "title": "Calibrate on alignments",
+      "detail": "Train a calibration model on the reads and reference before processing individual windows.",
+      "condition": null,
+      "reads": [],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            58,
+            58
+          ],
+          "snippet": "calibration.train(ref,bam,tiles,threads);"
+        }
+      ]
+    },
+    {
+      "id": "discover",
+      "title": "Find candidate edits",
+      "detail": "Collect candidate edits and phase their supporting reads within each window.",
+      "condition": null,
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "candidate_discovery/pileup_thresholds/allele_count_and_fraction_threshold",
+        "phasing/phase_informed_calling/haplotype_tag_input",
+        "phasing/read_based_phase_inference/local_read_haplotagging"
+      ],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            240,
+            240
+          ],
+          "snippet": "if (nominate) seeds.push_back({e,equivalent_end(ref,e),n});"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            636,
+            636
+          ],
+          "snippet": "w.phase.build(ref,w.reads,w.seeds,w.depth,w.bins,t.left,w.bin_width,bam.platform,w.placement);"
+        }
+      ]
+    },
+    {
+      "id": "call",
+      "title": "Call substitutions and indels",
+      "detail": "Call substitutions by site and evaluate nearby candidates together when an indel is present.",
+      "condition": null,
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "genotype_model/bayesian_genotyping/haplotype_genotype_posterior",
+        "genotype_model/bayesian_genotyping/site_genotype_posterior",
+        "read_likelihood/indel_error_model/repeat_context_indel_error_model",
+        "read_likelihood/quality_score_model/base_quality_error_model"
+      ],
+      "evidence": [
+        {
+          "file": "caller.cpp",
+          "lines": [
+            668,
+            668
+          ],
+          "snippet": "auto calls=w.local(group);"
+        },
+        {
+          "file": "caller.cpp",
+          "lines": [
+            677,
+            677
+          ],
+          "snippet": "auto calls=w.snp(p,site);"
+        }
+      ]
+    },
+    {
+      "id": "emit",
+      "title": "Merge and write genotypes",
+      "detail": "Sort and deduplicate calls. Emit chr20 variants up to a 200-base length difference or a reference record.",
+      "condition": null,
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "representation_and_merging/allele_composition/complex_allele_merging",
+        "representation_and_merging/allele_composition/primitive_decomposition",
+        "representation_and_merging/allele_normalisation/indel_left_alignment",
+        "representation_and_merging/site_resolution/multiallelic_record_merging"
+      ],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            111,
+            111
+          ],
+          "snippet": "small&=std::abs(int(end-offset)-int(c.ref.size()))<=200;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            119,
+            119
+          ],
+          "snippet": "if (!written) reference_record(out,ref,bam,tiles);"
+        }
+      ]
+    }
+  ],
+  "loops": [],
+  "bypass": [],
+  "rows": [
+    [
+      "tile"
+    ],
+    [
+      "train"
+    ],
+    [
+      "discover"
+    ],
+    [
+      "call"
+    ],
+    [
+      "emit"
+    ]
+  ],
+  "source": {
+    "files": [
+      "caller.cpp",
+      "main.cpp",
+      "run.sh"
+    ]
+  }
+}
